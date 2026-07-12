@@ -2,7 +2,7 @@
 
 Programa em C++ com interface gráfica em Qt para estimativa preliminar do peso bruto de decolagem de aeronaves de asa fixa a partir de uma missão definida pelo usuário.
 
-O projeto foi desenvolvido como trabalho da disciplina de Programação III, com foco na aplicação de conceitos de programação orientada a objetos, como abstração, encapsulamento, herança, polimorfismo, uso de ponteiros inteligentes e organização modular do código.
+O projeto foca na aplicação de conceitos de programação orientada a objetos, como abstração, encapsulamento, herança, polimorfismo, uso de ponteiros inteligentes e organização modular do código.
 
 ## O que o projeto faz
 
