@@ -221,7 +221,7 @@ void MainWindow::setupInterface()
         landingFractionInput
     );
 
-    calculateButton = new QPushButton("Calcular", this);
+    calculateButton = new QPushButton("Calculate", this);
 
     outputText = new QTextEdit(this);
     outputText->setReadOnly(true);
@@ -230,7 +230,7 @@ void MainWindow::setupInterface()
     formLayout->addRow("Propulsion:", propulsionLayout);
     formLayout->addRow("Payload [lbf]:", payloadInput);
     formLayout->addRow("Crew [lbf]:", crewInput);
-    formLayout->addRow("Initital Guess W0 [lbf]:", initialGuessInput);
+    formLayout->addRow("Initial Guess W0 [lbf]:", initialGuessInput);
     
     QGridLayout* missionLayout = new QGridLayout();
 
