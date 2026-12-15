@@ -1,108 +1,64 @@
 # Preliminary Sizing
 
-Programa em C++ com interface gráfica em Qt para estimativa preliminar do peso bruto de decolagem de aeronaves de asa fixa a partir de uma missão definida pelo usuário.
+A C++17 and Qt 6 desktop application that estimates the takeoff gross weight of fixed-wing aircraft from a user-defined mission. It supports jet and propeller propulsion and nine aircraft classes, from sailplanes to business jets.
 
-O projeto foca na aplicação de conceitos de programação orientada a objetos, como abstração, encapsulamento, herança, polimorfismo, uso de ponteiros inteligentes e organização modular do código.
+## How it works
 
-## O que o projeto faz
+Each mission segment returns a weight fraction. The product of all fractions gives the final mission fraction, $W_N/W_0$. The empty weight fraction comes from a regression for the selected aircraft class, with coefficients from Gudmundsson [1]:
 
-O programa estima o peso inicial de uma aeronave com base em:
+$$\frac{W_e}{W_0} = A + B \ln W_0$$
 
-* classe da aeronave;
-* tipo de propulsão;
-* peso da tripulação;
-* peso da carga paga;
-* segmentos de missão;
-* consumo específico;
-* razão de planeio;
-* eficiência propulsiva;
-* frações de peso ao longo da missão.
+The application then solves for the gross weight $W_0$ with the Newton-Raphson method:
 
-A aplicação permite montar uma missão simplificada e calcular a fração final de peso, o peso bruto estimado, o peso vazio, o combustível consumido e o resíduo da solução iterativa.
+$$\frac{W_e}{W_0} + \frac{W_{crew} + W_{payload}}{W_0} - \frac{W_N}{W_0} = 0$$
 
-## Por que o projeto é útil
+| Segment | Model |
+| --- | --- |
+| Taxi and takeoff | Fuel burned at idle and at maximum power |
+| Climb, descent | Fuel burned from altitude change, vertical speed and power or thrust ratio |
+| Cruise | Breguet range equation (jet or propeller) |
+| Reserve | Breguet endurance equation (jet or propeller) |
+| Landing and shutdown | Fraction set by the user, from 0.99 to 1.00 |
 
-O dimensionamento preliminar é uma etapa inicial importante no projeto de aeronaves. Nessa fase, estimativas rápidas permitem avaliar se uma configuração inicial é coerente antes de análises mais detalhadas.
+The results are the gross, empty and fuel weights, the mission fraction and the solver residual.
 
-Este programa organiza esse processo em uma aplicação modular, permitindo que diferentes segmentos de missão sejam tratados de forma independente e reutilizável.
+## Build and run
 
-Além disso, o projeto serve como exemplo acadêmico de aplicação prática de programação orientada a objetos em um problema de engenharia aeroespacial.
+Requirements: a C++17 compiler, CMake 3.16 or later, and Qt 6 (Widgets). On Ubuntu:
 
-## Funcionalidades
-
-* Interface gráfica desenvolvida com Qt Widgets.
-* Seleção da classe da aeronave.
-* Escolha entre propulsão a jato ou a hélice.
-* Entrada de parâmetros de missão.
-* Cálculo das frações de peso por segmento.
-* Estimativa iterativa do peso bruto inicial.
-* Exibição do peso vazio estimado.
-* Estimativa de combustível consumido.
-* Exibição de resumo textual dos resultados.
-* Estrutura modular baseada em classes e herança.
-
-## Estrutura do projeto
-
-```text
-preliminary-sizing/
-├── assets/
-│   └── aircraft-icon.png
-├── docs/
-│   └── uml/
-│       └── preliminary_sizing_uml.puml
-├── include/
-│   └── sizing/
-│       ├── gui/
-│       ├── segments/
-│       ├── AircraftClass.h
-│       ├── Mission.h
-│       ├── PropulsionType.h
-│       └── WeightEstimator.h
-├── src/
-│   ├── gui/
-│   ├── segments/
-│   ├── AircraftClass.cpp
-│   ├── Mission.cpp
-│   └── WeightEstimator.cpp
-├── main.cpp
-├── resources.qrc
-└── CMakeLists.txt
+```bash
+sudo apt install build-essential cmake qt6-base-dev
 ```
 
-## Principais classes
+```bash
+git clone https://github.com/zCristian/preliminary-sizing.git
+cd preliminary-sizing
+cmake -S . -B build
+cmake --build build
+./build/PreliminarySizing
+```
 
-### `AircraftClass`
+## Usage
 
-Representa a classe da aeronave e armazena os coeficientes utilizados para estimar a fração de peso vazio em função do peso bruto inicial.
+1. Select the aircraft class and the propulsion type.
+2. Enter payload, crew weight and an initial guess for the gross weight, in lbf.
+3. Fill in the mission segments. Fields that do not apply to the selected propulsion type are disabled.
+4. Click **Calculate**.
 
-### `Mission`
+| Input | Propeller | Jet |
+| --- | --- | --- |
+| Specific fuel consumption (SFC) | lb/(hp·h) | lb/(lbf·h) |
+| Idle, max, climb and descent ratios | Power-to-weight, hp/lbf | Thrust-to-weight, lbf/lbf |
 
-Representa a missão da aeronave. Armazena uma sequência de segmentos e calcula a fração de peso final da missão.
+## Design
 
-### `MissionSegment`
+The calculation core is separate from the graphical interface, so it can be reused in tests or other programs.
 
-Classe abstrata base para todos os segmentos de missão. Define a interface comum implementada pelas classes derivadas.
-
-### `WeightEstimator`
-
-Classe responsável por estimar o peso bruto inicial da aeronave a partir da missão, da classe da aeronave, da tripulação e da carga paga.
-
-### `MainWindow`
-
-Classe responsável pela interface gráfica, entrada de dados e exibição dos resultados.
-
-## Conceitos de Programação III utilizados
-
-O projeto aplica os seguintes conceitos:
-
-* **Abstração:** a classe `MissionSegment` define uma interface comum para diferentes segmentos de missão.
-* **Encapsulamento:** os atributos das classes são protegidos por modificadores de acesso.
-* **Herança:** segmentos específicos herdam de classes base.
-* **Polimorfismo dinâmico:** a missão armazena segmentos por meio de ponteiros para a classe base `MissionSegment`.
-* **Ponteiros inteligentes:** uso de `std::unique_ptr` para gerenciar segmentos de missão.
-* **Organização modular:** separação entre interface gráfica, modelo de cálculo e segmentos de missão.
-
-## Hierarquia simplificada dos segmentos
+- `Mission` owns its segments through `std::unique_ptr<MissionSegment>` and calls them polymorphically.
+- `MissionSegment` is the abstract base class. To add a segment type, derive from it and implement `getName()` and `weightFraction()`.
+- `WeightEstimator` runs the Newton-Raphson solver and reports invalid input or failure to converge through exceptions.
+- `AircraftClass` stores the regression coefficients of each class.
+- `MainWindow` reads the inputs, builds the mission and shows the results.
 
 ```text
 MissionSegment
@@ -118,79 +74,18 @@ MissionSegment
     └── PropellerReserveCruiseSegment
 ```
 
-## Requisitos
+The full class diagram, in PlantUML, is in [`docs/uml/preliminary_sizing_uml.puml`](docs/uml/preliminary_sizing_uml.puml).
 
-Para compilar o projeto, é necessário ter instalado:
+## Limitations
 
-* C++17 ou superior;
-* CMake;
-* Qt 6;
-* Qt Widgets;
-* Make ou Ninja.
+- The results are first estimates for early design studies. They do not replace detailed performance, stability or structural analysis.
+- The results have not yet been compared with data from a real aircraft.
+- The interface uses a fixed sequence of six segments.
 
-No Ubuntu, os principais pacotes podem ser instalados com:
+## Reference
 
-```bash
-sudo apt update
-sudo apt install build-essential cmake qt6-base-dev
-```
+[1] S. Gudmundsson, *General Aviation Aircraft Design: Applied Methods and Procedures*. Butterworth-Heinemann.
 
-## Como compilar
+## Author
 
-Na pasta raiz do projeto, execute:
-
-```bash
-cmake -S . -B build
-cmake --build build
-```
-
-## Como executar
-
-Após a compilação, execute:
-
-```bash
-./build/PreliminarySizing
-```
-
-## Como usar
-
-Na interface gráfica:
-
-1. selecione a classe da aeronave;
-2. escolha o tipo de propulsão;
-3. insira os pesos de tripulação e carga paga;
-4. preencha os parâmetros da missão;
-5. clique no botão de cálculo;
-6. analise os resultados exibidos na janela.
-
-## Diagrama UML
-
-O diagrama UML foi desenvolvido em PlantUML e está disponível em:
-
-```text
-docs/uml/preliminary_sizing_uml.puml
-```
-
-Para visualizar no VS Code, pode-se utilizar a extensão PlantUML.
-
-Para exportar o diagrama pela extensão, use:
-
-```text
-PlantUML: Export Current Diagram
-```
-
-Também é possível exportar pelo terminal:
-
-```bash
-plantuml -tsvg docs/uml/preliminary_sizing_uml.puml
-```
-
-## Observações
-
-Este programa possui finalidade acadêmica e foi desenvolvido para estudos de dimensionamento preliminar. Os resultados devem ser interpretados como estimativas iniciais e não substituem análises detalhadas de desempenho, estabilidade, estrutura, certificação ou viabilidade operacional.
-
-## Autor
-
-Cristian Martins
-
-Projeto desenvolvido para a disciplina de Programação III.
+Cristian Martins Vieira, Aerospace Engineering student at the Federal University of Santa Catarina (UFSC), Brazil. Developed for the Programming III course.
