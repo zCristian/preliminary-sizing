@@ -2,6 +2,8 @@
 
 A C++17 and Qt 6 desktop application that estimates the takeoff gross weight of fixed-wing aircraft from a user-defined mission. It supports jet and propeller propulsion and nine aircraft classes, from sailplanes to business jets.
 
+<img src="assets/screenshot.png" alt="Preliminary Sizing window with the Cessna 172S case" width="480">
+
 ## How it works
 
 Each mission segment returns a weight fraction. The product of all fractions gives the final mission fraction, $W_N/W_0$. The empty weight fraction comes from a regression for the selected aircraft class, with coefficients from Gudmundsson [1]:
@@ -50,6 +52,20 @@ cmake --build build
 | Specific fuel consumption (SFC) | lb/(hp·h) | lb/(lbf·h) |
 | Idle, max, climb and descent ratios | Power-to-weight, hp/lbf | Thrust-to-weight, lbf/lbf |
 
+## Validation: Cessna 172S
+
+The screenshot shows this case. Takeoff weight, empty weight, usable fuel, range, reserve and speed come from the 172S handbook [2]. Payload and crew are the weight left after empty weight and full fuel.
+
+| | Handbook | Estimate | Difference |
+| --- | --- | --- | --- |
+| Gross weight | 2550 lbf | 2298 lbf | -9.9% |
+| Empty weight | 1663 lbf | 1439 lbf | -13.5% |
+| Fuel weight | 318 lbf | 290 lbf | -8.9% |
+
+Lift-to-drag ratio (9), SFC (0.45), propeller efficiency (0.8), average climb and descent rates, and power ratios are assumed values. Changing the lift-to-drag ratio by ±1 moves the gross weight error between -5.6% and -13.1%.
+
+Most of the difference comes from the empty weight regression: it gives $W_e/W_0 = 0.626$, while the real aircraft has 0.652.
+
 ## Design
 
 The calculation core is separate from the graphical interface, so it can be reused in tests or other programs.
@@ -79,12 +95,14 @@ The full class diagram, in PlantUML, is in [`docs/uml/preliminary_sizing_uml.pum
 ## Limitations
 
 - The results are first estimates for early design studies. They do not replace detailed performance, stability or structural analysis.
-- The results have not yet been compared with data from a real aircraft.
+- The gross weight is sensitive to the empty weight regression, so aircraft that differ from their class average can have much larger errors than the case above.
 - The interface uses a fixed sequence of six segments.
 
 ## Reference
 
 [1] S. Gudmundsson, *General Aviation Aircraft Design: Applied Methods and Procedures*. Butterworth-Heinemann.
+
+[2] Cessna Aircraft Company, *Model 172S Pilot's Operating Handbook*, Revision 5, 2004.
 
 ## Author
 
